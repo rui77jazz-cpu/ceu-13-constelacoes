@@ -133,7 +133,7 @@ p{margin:0 0 10px}
         </div>
         <div class="over">
           <div class="rowb" id="over"></div>
-          <div class="mini"><button class="btn" id="play2">▶</button><button class="btn" id="spd2">Lenta</button><input id="yr2" type="range" min="-3000" max="4500" step="1" aria-label="Ano"><strong id="yLab2">1977</strong></div>
+          <div class="mini"><button class="btn" id="play2">▶</button><button class="btn" id="spd2">Velocidade: Normal</button><input id="yr2" type="range" min="-3000" max="4500" step="1" aria-label="Ano"><strong id="yLab2">1977</strong></div>
         </div>
       </div>
       <div class="cmp"><table>
@@ -172,7 +172,7 @@ p{margin:0 0 10px}
         <div class="marks"><span>3000 a.C.</span><span>hoje</span><span>4500</span></div>
         <div class="row2" style="margin-top:8px">
           <div><label for="yNum">Escrever ano (negativo = a.C.)</label><input id="yNum" type="number"></div>
-          <div style="align-self:end;display:flex;gap:6px"><button class="btn" id="play" style="flex:1">▶ Animar</button><button class="btn" id="spd" style="flex:1">Lenta</button></div>
+          <div style="align-self:end;display:flex;gap:6px"><button class="btn" id="play" style="flex:1">▶ Animar</button><button class="btn" id="spd" style="flex:1">Velocidade: Normal</button></div>
         </div>
       </div>
       <div class="btns">
@@ -232,7 +232,7 @@ const PREC=0.013969713,E0=23.4393*D,AY0=23.853;
 const ayan=y=>AY0+PREC*(y-2000);
 const $=id=>document.getElementById(id);
 const norm=a=>((a%360)+360)%360;
-const S={y:1977,m:5,d:23,h:2,lat:41.205,lon:-8.331,tz:"Europe/Lisbon",place:1,view:"esp",play:false,signs:0,spd:0,thru:false,night:false};
+const S={y:1977,m:5,d:23,h:2,lat:41.205,lon:-8.331,tz:"Europe/Lisbon",place:1,view:"esp",play:false,signs:0,spd:2,thru:false,night:false};
 
 /* passar as estrelas para coordenadas da eclíptica */
 const eq2ecl=(ra,de)=>{ra*=D;de*=D;const b=Math.asin(Math.sin(de)*Math.cos(E0)-Math.cos(de)*Math.sin(E0)*Math.sin(ra));const l=Math.atan2(Math.sin(ra)*Math.cos(E0)+Math.tan(de)*Math.sin(E0),Math.cos(ra));return [norm(l/D),b/D]};
@@ -337,8 +337,8 @@ $("p77").onclick=()=>{S.place=1;const p=PLACES[1];S.lat=p[1];S.lon=p[2];S.tz=p[3
 $("pEq").onclick=()=>setDate(S.y,3,21,12);
 function setPlay(v){S.play=v;$("play").textContent=v?"❚❚ Parar":"▶ Animar";$("play2").textContent=v?"❚❚":"▶";$("play").classList.toggle("on",v);$("play2").classList.toggle("on",v)}
 $("play").onclick=$("play2").onclick=()=>setPlay(!S.play);
-const SPD=[["Lenta",.4],["Normal",1],["Rápida",3]];
-$("spd").onclick=$("spd2").onclick=()=>{S.spd=(S.spd+1)%3;$("spd").textContent=$("spd2").textContent=SPD[S.spd][0]};
+const SPD=[["Muito lenta",.15],["Lenta",.4],["Normal",1],["Rápida",3],["Muito rápida",8]];
+$("spd").onclick=$("spd2").onclick=()=>{S.spd=(S.spd+1)%5;$("spd").textContent=$("spd2").textContent="Velocidade: "+SPD[S.spd][0]};
 
 function lookAtSun(){const c=compute();look.yaw=c.sunAA[1]/D;look.pitch=Math.max(-35,Math.min(70,c.sunAA[0]/D));look.fov=70}
 function renderOver(){
