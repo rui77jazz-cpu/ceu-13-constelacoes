@@ -32,6 +32,7 @@ h2{font:600 clamp(24px,3vw,32px)/1.1 Jost,sans-serif;letter-spacing:-.01em;margi
 .stage canvas{display:block;width:100%;height:100%}
 .stage.full,.stage:fullscreen{position:fixed;inset:0;height:100%;min-height:0;border-radius:0;border:0;z-index:50}
 .wheel,.learn{position:absolute;inset:0}
+.wheel{cursor:grab;touch-action:none}
 .wheel svg{display:block;width:100%;height:100%}
 .learn{overflow-y:auto;background:var(--bg);padding:14px max(14px,4%) 24px;touch-action:pan-y}
 .learn h3{font:600 20px/1.2 Jost,sans-serif;margin:0 0 4px}
@@ -394,9 +395,15 @@ function sunTable(){
   $("tblTitle").textContent="Dias do Sol em cada constelação em "+yLabel(y);
   $("tbl").innerHTML=CON.map((k,i)=>{const si=C2S[i];const sd=si<0?"não existe nos signos":"signo: "+fmt(entry(sruns,si))+" – "+fmt(exit(sruns,si));return `<div class="tr${i===8?" oph":""}${i===cur?" cur":""}"><div class="n">${k[0]}</div><div><div class="bar" style="width:${Math.max(14,cnt[i]/mx*100)}%">${cnt[i]} dias</div><div class="d">${fmt(entry(runs,i))} – ${fmt(exit(runs,i))}</div></div><div class="s">${sd}</div></div>`}).join("");
 }
+const WC={x:0,y:0};let wDrag=null;
+{const w=$("wheel"),angOf=e=>{const r=w.getBoundingClientRect();return Math.atan2(-(e.clientY-r.top-WC.y),e.clientX-r.left-WC.x)};
+ w.addEventListener("pointerdown",e=>{w.setPointerCapture(e.pointerId);wDrag={a:angOf(e),t:pseudo()};setPlay(false)});
+ w.addEventListener("pointermove",e=>{if(!wDrag)return;let d=angOf(e)-wDrag.a;d=Math.atan2(Math.sin(d),Math.cos(d));wDrag.a+=d;wDrag.t+=-d/(2*Math.PI)*23.934*3600e3;const u=new Date(wDrag.t);S.y=u.getUTCFullYear();S.m=u.getUTCMonth()+1;S.d=u.getUTCDate();S.h=u.getUTCHours()+u.getUTCMinutes()/60;toInputs();update()});
+ const end=()=>wDrag=null;w.addEventListener("pointerup",end);w.addEventListener("pointercancel",end);}
 function drawWheel(c){
   const el=$("wheel"),W=el.clientWidth,H=el.clientHeight;if(!W)return;
   const top=Math.min(96,H*.2),sz=Math.min(W-24,H-top-12),cx=W/2,cy=top+sz/2,R1=sz/2,ro=R1,ri=R1*.76,so=R1*.72,si=R1*.52;
+  WC.x=cx;WC.y=cy;
   const A=l=>Math.PI+(l-c.asc)*D,pt=(l,r)=>[cx+r*Math.cos(A(l)),cy-r*Math.sin(A(l))];
   const seg=(a,b,r1,r2,fill,op)=>{const L=(b-a)>180?1:0,[x1,y1]=pt(a,r1),[x2,y2]=pt(b,r1),[x3,y3]=pt(b,r2),[x4,y4]=pt(a,r2);return `<path d="M${x1} ${y1}A${r1} ${r1} 0 ${L} 0 ${x2} ${y2}L${x3} ${y3}A${r2} ${r2} 0 ${L} 1 ${x4} ${y4}Z" fill="${fill}" fill-opacity="${op}" stroke="#0a0f24" stroke-width="1.5"/>`};
   const txt=(l,r,t,col,fs,w)=>{const [x,y]=pt(l,r);return `<text x="${x}" y="${y}" fill="${col}" font-size="${fs}" font-weight="${w||600}" text-anchor="middle" dominant-baseline="middle" font-family="Jost,sans-serif">${t}</text>`};
@@ -461,7 +468,7 @@ function update(){
     ["7. Sol nas estrelas",`constelação de ${CON[cs][0]}`],
     ["8. Ascendente",`tropical ${dm(c.asc)} · sideral ${dm(c.asc-ay)} · constelação ${CON[ac][0]}`]
   ].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join("")}
-  $("status").innerHTML=S.view==="tre"?`<b>Roda do céu</b>, ${when}, ${PLACES[S.place][0]}. Fora: 13 signos (constelações reais). Dentro: 12 signos tropicais. Ascendente à esquerda.`:S.view==="esp"
+  $("status").innerHTML=S.view==="tre"?`<b>Roda do céu</b>, ${when}, ${PLACES[S.place][0]}. Fora: 13 signos (constelações reais). Dentro: 12 signos tropicais. Arrasta à volta da roda para mudar a hora e ver o ascendente a mudar.`:S.view==="esp"
     ?`${when}. Da Terra, o Sol vê-se em frente a <b>${CON[cs][0]}</b>; o signo tropical é <span class="sg">${SIG[sg]}</span> e o sideral é <span style="color:#8fe3c8">${sid(c.ls)}</span>. Arrasta para rodar, aproxima com dois dedos ou com +.`
     :`Em <b>${PLACES[S.place][0]}</b>, ${when}, a olhar para ${dir}. O Sol está em <b>${CON[cs][0]}</b>${S.signs===1?` (signo tropical <span class="sg">${SIG[sg]}</span>)`:S.signs===2?` (signo sideral <span style="color:#8fe3c8">${sid(c.ls)}</span>)`:""}, ${alt>=0?Math.round(alt)+"° acima":Math.round(-alt)+"° abaixo"} do horizonte.${alt<0&&!S.thru?" Liga “Chão transparente” para o veres.":""}`;
 }
