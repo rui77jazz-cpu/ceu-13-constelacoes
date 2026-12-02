@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Planetário 3D: o Sol entre as 13 constelações reais e os 12 signos, astrologia tropical e sideral, precessão dos equinócios.">
+<style>body{margin:0}html{-webkit-text-size-adjust:100%}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Sol e as 13 constelações</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: um instrumento de observação, para mostrar a um amigo
+   IDEA um planetário de bolso: o céu real, com o calendário dos signos por cima
+   PICTURE cena 3D grande com os desenhos das constelações, do espaço ou do local escolhido
+   COLOUR noite #0a0f24, tinta #e8ebf7, ouro do Sol #ffc94a, lavanda dos signos #a9b2e6, coral do Serpentário #ff6f59
+   TYPE Jost (letreiros de atlas celeste) + Inter
+   LAYOUT laptop: cena 2/3 à esquerda, comandos à direita; telemóvel: título, cena, leitura, comandos */
+:root{color-scheme:dark;--bg:#0a0f24;--panel:#121a3a;--line:#26315f;--ink:#e8ebf7;--mute:#a3abd3;--sun:#ffc94a;--sign:#a9b2e6;--oph:#ff6f59;--acc:#7fd1a0}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(18px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,5vw,48px)/1.05 Jost,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+h2{font:600 clamp(24px,3vw,32px)/1.1 Jost,sans-serif;letter-spacing:-.01em;margin:0 0 10px}
+.lead{color:var(--mute);margin:0;max-width:62ch}
+.main{display:grid;gap:18px;margin-top:18px}
+@media(min-width:900px){.main{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+.tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.tab{font:600 15px Jost,sans-serif;background:var(--panel);color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:10px 18px;cursor:pointer;min-height:44px}
+.tab[aria-pressed=true]{background:var(--sun);color:#1a1400;border-color:var(--sun)}
+.stage{position:relative;height:min(66vh,640px);min-height:400px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#05081a;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%}
+.stage.full,.stage:fullscreen{position:fixed;inset:0;height:100%;min-height:0;border-radius:0;border:0;z-index:50}
+.wheel,.learn{position:absolute;inset:0}
+.wheel svg{display:block;width:100%;height:100%}
+.learn{overflow-y:auto;background:var(--bg);padding:14px max(14px,4%) 24px;touch-action:pan-y}
+.learn h3{font:600 20px/1.2 Jost,sans-serif;margin:0 0 4px}
+.lesson{border-top:1px solid var(--line);padding:14px 0;display:grid;gap:6px}
+.lesson:first-of-type{border-top:0}
+.lesson p{margin:0;max-width:64ch}
+.lesson .btn{justify-self:start}
+.calc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.calc dt{color:var(--mute)}.calc dd{margin:0;font-variant-numeric:tabular-nums}
+.calc dd b{color:var(--sun);font-weight:600}
+.status{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:10px;right:62px;font-size:14px;line-height:1.4;pointer-events:none;background:rgba(8,12,32,.78);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.status b{color:var(--sun);font-weight:600}
+.status .sg{color:var(--sign)}
+.side{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:10px;display:flex;flex-direction:column;gap:6px}
+.side .btn{width:44px;height:44px;padding:0;font:600 22px/1 Jost,sans-serif}
+.over{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.over .rowb{display:flex;gap:6px;flex-wrap:wrap}
+.over button,.over input{pointer-events:auto}
+.mini{display:none;align-items:center;gap:8px;background:rgba(8,12,32,.85);border:1px solid var(--line);border-radius:10px;padding:4px 10px;pointer-events:auto}
+.stage.full .mini,.stage:fullscreen .mini{display:flex}
+.mini strong{font:700 18px Jost,sans-serif;color:var(--sun);white-space:nowrap;min-width:4.5em}
+.btn{font:500 14px Inter,sans-serif;background:rgba(18,26,58,.92);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;min-height:40px}
+.btn:hover{border-color:var(--sun)}
+.btn.on{background:var(--sun);color:#1a1400;border-color:var(--sun)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:8px;margin-top:10px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.chip small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.chip strong{font:600 20px/1.2 Jost,sans-serif}
+.chip.sun strong{color:var(--sun)}
+.chip.sign strong{color:var(--sign)}
+.cmp{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+.cmp table{width:100%;border-collapse:collapse;font-size:15px}
+.cmp th,.cmp td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.cmp tr:last-child td{border-bottom:0}
+.cmp th{font:600 14px Jost,sans-serif;color:var(--mute)}
+.cmp th small{display:block;font:400 12px Inter,sans-serif}
+.cmp td strong{font:600 18px Jost,sans-serif}
+.cmp .tro{color:var(--sign)}.cmp .sid{color:#8fe3c8}.cmp .con{color:var(--sun)}
+.cmp td small{display:block;color:var(--mute);font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:14px;align-content:start}
+.panel h3{font:600 18px Jost,sans-serif;margin:0}
+label{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
+input,select{font:16px Inter,sans-serif;background:#0a1130;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+input[type=range]{padding:0;height:36px;accent-color:var(--sun);background:none;border:0}
+.yr{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.yr strong{font:700 26px Jost,sans-serif;color:var(--sun);white-space:nowrap}
+.marks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:-4px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.note{font-size:13px;color:var(--mute);margin:0}
+.era{border-left:3px solid var(--sun);padding:6px 0 6px 12px;font-size:15px}
+.tbl{display:grid;gap:4px;margin-top:12px}
+.tr{display:grid;grid-template-columns:8.5em minmax(0,1fr) 10.5em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.tr .n{font:600 16px Jost,sans-serif}
+.bar{height:22px;background:#3b4fa0;border-radius:4px;display:flex;align-items:center;padding-left:6px;font-size:13px;white-space:nowrap;color:#fff}
+.tr.oph .bar{background:var(--oph)}
+.tr.cur .n{color:var(--sun)}
+.tr .s{font-size:13px;color:var(--sign);text-align:right}
+.tr .d{font-size:13px;color:var(--mute)}
+.cols{display:grid;gap:24px}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+@media(max-width:600px){.tr{grid-template-columns:7em minmax(0,1fr)}.tr .s{grid-column:1/-1;text-align:left;margin-top:-4px}.status{font-size:13px}}
+p{margin:0 0 10px}
+</style>
+
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <h1>O Sol e as 13 constelações</h1>
+  <p class="lead">O anel das estrelas verdadeiras e o anel dos 12 signos já não coincidem. Escolhe um sítio, um dia e um ano, e vê onde está mesmo o Sol.</p>
+
+  <div class="main">
+    <div>
+      <div class="tabs">
+        <button class="tab" id="tEsp" aria-pressed="true">Vista do espaço</button>
+        <button class="tab" id="tTer" aria-pressed="false">Vista da Terra</button>
+        <button class="tab" id="tTre" aria-pressed="false">13 signos</button>
+        <button class="tab" id="tApr" aria-pressed="false">Aprender</button>
+      </div>
+      <div class="stage" id="stage">
+        <div class="wheel" id="wheel" hidden></div>
+        <div class="learn" id="learn" hidden>
+          <section class="lesson"><h3>1. O caminho do Sol</h3><p>Ao longo do ano, visto da Terra, o Sol parece dar uma volta ao céu, sempre pelo mesmo caminho, a eclíptica. As estrelas que ficam atrás desse caminho formam as constelações do zodíaco.</p><button class="btn" data-demo="1">Ver o Sol a andar à volta</button></section>
+          <section class="lesson"><h3>2. Constelações não são signos</h3><p>As constelações são desenhos de estrelas, de tamanhos diferentes, e são 13. Os signos são 12 fatias iguais de 30°, uma espécie de calendário. São duas réguas diferentes por cima do mesmo céu.</p><button class="btn" data-demo="2">Ver as duas réguas</button></section>
+          <section class="lesson"><h3>3. A precessão</h3><p>O eixo da Terra roda devagar, como um pião, uma volta em 25 800 anos. Os signos tropicais ficam presos às estações e as estrelas não, por isso vão escorregando uma em relação à outra, cerca de 1° em 72 anos.</p><button class="btn" data-demo="3">Ver 3400 anos a passar</button></section>
+          <section class="lesson"><h3>4. O ascendente</h3><p>O ascendente é o ponto do caminho do Sol que está a nascer no horizonte a leste, num dado minuto e num dado lugar. Muda de signo mais ou menos a cada duas horas, e depende da latitude e da longitude.</p><button class="btn" data-demo="4">Olhar para leste</button></section>
+          <section class="lesson"><h3>5. Tropical e sideral</h3><p>A astrologia ocidental usa os signos tropicais, presos às estações. A astrologia védica, na Índia, usa os signos siderais, presos às estrelas. Hoje estão desfasados cerca de 24°, quase um signo inteiro.</p><button class="btn" data-demo="5">Ver os signos siderais no céu</button></section>
+          <section class="lesson"><h3>6. O sistema de 13 signos</h3><p>Se os signos seguissem as constelações reais, seriam 13, de tamanhos desiguais, com o Serpentário entre Escorpião e Sagitário. É o argumento de quem diz que a astrologia não bate com o céu.</p><button class="btn" data-demo="6">Ver a roda dos 13 signos</button></section>
+          <section class="lesson"><h3>7. Como se faz a conta</h3><p>Estes são os passos para os dados escolhidos agora. Muda o local, o dia, a hora ou o ano e os números mudam.</p>
+            <dl class="calc" id="calc"></dl></section>
+        </div>
+        <div class="status" id="status">A carregar…</div>
+        <div class="side">
+          <button class="btn" id="fs" title="Ecrã inteiro" aria-label="Ecrã inteiro">⛶</button>
+          <button class="btn" id="zin" title="Aproximar" aria-label="Aproximar">+</button>
+          <button class="btn" id="zout" title="Afastar" aria-label="Afastar">−</button>
+        </div>
+        <div class="over">
+          <div class="rowb" id="over"></div>
+          <div class="mini"><button class="btn" id="play2">▶</button><input id="yr2" type="range" min="-3000" max="4500" step="1" aria-label="Ano"><strong id="yLab2">1977</strong></div>
+        </div>
+      </div>
+      <div class="cmp"><table>
+        <thead><tr><th></th><th class="tro">Tropical<small>astrologia ocidental</small></th><th class="sid">Sideral<small>astrologia védica</small></th><th class="con">Constelação real<small>13, com o Serpentário</small></th></tr></thead>
+        <tbody><tr><th>Sol</th><td><strong class="tro" id="cSolT">–</strong></td><td><strong class="sid" id="cSolS">–</strong></td><td><strong class="con" id="cSolC">–</strong></td></tr>
+        <tr><th>Ascendente</th><td><strong class="tro" id="cAscT">–</strong></td><td><strong class="sid" id="cAscS">–</strong></td><td><strong class="con" id="cAscC">–</strong></td></tr>
+        <tr><th>Altura do Sol</th><td colspan="3" id="rAlt">–</td></tr></tbody>
+      </table></div>
+      <p class="note" id="ayNote" style="margin-top:6px">–</p>
+    </div>
+    </div>
+
+    <div class="panel">
+      <div>
+        <h3>Onde</h3>
+        <label for="place">Local</label>
+        <select id="place"></select>
+        <div class="row" style="margin-top:8px">
+          <div><label for="lat">Latitude</label><input id="lat" type="number" step="0.01"></div>
+          <div><label for="lon">Longitude</label><input id="lon" type="number" step="0.01"></div>
+          <div><label for="tz">Fuso horário</label><select id="tz"></select></div>
+        </div>
+      </div>
+      <div>
+        <h3>Quando (hora local)</h3>
+        <div class="row">
+          <div><label for="dd">Dia</label><input id="dd" type="number" min="1" max="31"></div>
+          <div><label for="mm">Mês</label><select id="mm"></select></div>
+          <div><label for="hh">Hora</label><input id="hh" type="time"></div>
+        </div>
+        <p class="note" id="utNote" style="margin-top:6px">–</p>
+      </div>
+      <div>
+        <div class="yr"><h3>Ano</h3><strong id="yLab">1977</strong></div>
+        <input id="yr" type="range" min="-3000" max="4500" step="1" aria-label="Ano">
+        <div class="marks"><span>3000 a.C.</span><span>hoje</span><span>4500</span></div>
+        <div class="row2" style="margin-top:8px">
+          <div><label for="yNum">Escrever ano (negativo = a.C.)</label><input id="yNum" type="number"></div>
+          <div style="align-self:end"><button class="btn" id="play" style="width:100%">▶ Animar</button></div>
+        </div>
+      </div>
+      <div class="btns">
+        <button class="btn" id="pHoje">Agora</button>
+        <button class="btn" id="p77">23 maio 1977, 2h</button>
+        <button class="btn" id="pEq">Equinócio, 21 março</button>
+      </div>
+      <div class="era" id="era">–</div>
+    </div>
+  </div>
+</div></div>
+
+<div class="band"><div class="wrap cols">
+  <div>
+    <h2 id="tblTitle">Quantos dias o Sol passa em cada constelação</h2>
+    <p class="note">Barra: dias reais à frente de cada constelação no ano escolhido. À direita: as datas do signo com o mesmo nome.</p>
+    <div class="tbl" id="tbl"></div>
+  </div>
+  <div>
+    <h2>O que se está a ver</h2>
+    <p>As constelações são grupos de estrelas, com tamanhos muito diferentes. O Sol passa cerca de 45 dias em Virgem e só uns 7 em Escorpião, e atravessa uma décima terceira, o Serpentário (Ophioûchos), entre o fim de novembro e meados de dezembro.</p>
+    <p>Os signos são outra coisa: 12 fatias iguais de 30°. Na astrologia <b style="color:var(--sign)">tropical</b>, a do Ocidente, contam-se a partir do equinócio da primavera e ficam presos às estações. Na astrologia <b style="color:#8fe3c8">sideral</b>, usada na Índia, ficam presos às estrelas: também são 12 fatias iguais, mas acompanham a precessão. A diferença entre as duas chama-se ayanamsa (aqui, a de Lahiri) e hoje anda pelos 24°.</p>
+    <p>O eixo da Terra roda como um pião, uma volta a cada 25 800 anos. É a precessão dos equinócios. Por isso o anel das constelações desliza cerca de 1° a cada 72 anos em relação aos signos. Mexe na barra do ano e vê-o a rodar.</p>
+    <p>A "era" é o nome da constelação onde cai o equinócio da primavera. Com as fronteiras oficiais das constelações (União Astronómica Internacional, 1930), o equinócio está em Peixes desde o século I a.C. e só entra em Aquário por volta de 2600. Os astrólogos não têm uma data comum para a era de Aquário.</p>
+    <p class="note">Fronteiras e estrelas: posições J2000, arredondadas. Os desenhos ligam as estrelas principais, como nos mapas do céu. Antes de 1912 usa-se a hora solar do próprio local. Cálculos aproximados.</p>
+  </div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const D=Math.PI/180;
+const CON=[["Carneiro",28.7],["Touro",53.4],["Gémeos",90.1],["Caranguejo",118.0],["Leão",138.0],["Virgem",174.1],["Balança",217.8],["Escorpião",241.0],["Serpentário",247.7],["Sagitário",266.3],["Capricórnio",299.7],["Aquário",327.5],["Peixes",351.6]];
+const SIG=["Carneiro","Touro","Gémeos","Caranguejo","Leão","Virgem","Balança","Escorpião","Sagitário","Capricórnio","Aquário","Peixes"];
+const C2S=[0,1,2,3,4,5,6,7,-1,8,9,10,11];
+/* estrelas principais (AR, Dec J2000, graus) e ligações do desenho */
+const FIG=[
+[[[42.50,27.26],[31.79,23.46],[28.66,20.81],[28.38,19.29]],[[0,1],[1,2],[2,3]]],
+[[[68.98,16.51],[81.57,28.61],[84.41,21.14],[64.95,15.63],[65.73,17.54],[67.15,19.18],[67.17,15.87],[60.17,12.49],[56.87,24.11],[51.20,9.03]],[[2,0],[0,6],[6,3],[3,4],[4,5],[5,1],[3,7],[7,9]]],
+[[[113.65,31.89],[116.33,28.03],[99.43,16.40],[100.98,25.13],[95.74,22.51],[93.72,22.51],[110.03,21.98],[106.03,20.57],[101.32,12.90],[116.11,24.40],[107.78,30.25],[103.20,33.96],[109.52,16.54]],[[0,1],[0,10],[10,3],[3,4],[4,5],[10,11],[1,9],[1,6],[6,7],[7,2],[6,12],[12,8]]],
+[[[134.62,11.86],[131.17,18.15],[130.82,21.47],[124.13,9.19],[131.67,28.76]],[[3,1],[1,0],[1,2],[2,4]]],
+[[[152.09,11.97],[151.83,16.76],[154.99,19.84],[154.17,23.42],[148.19,26.01],[146.46,23.77],[168.53,20.52],[168.56,15.43],[177.26,14.57]],[[0,1],[1,2],[2,3],[3,4],[4,5],[2,6],[6,8],[8,7],[7,0],[6,7]]],
+[[[201.30,-11.16],[190.42,-1.45],[195.54,10.96],[193.90,3.40],[177.67,1.76],[184.98,-0.67],[203.67,-0.60],[214.00,-6.00],[220.77,-5.66],[176.46,6.53]],[[9,4],[4,5],[5,1],[1,3],[3,2],[1,0],[3,6],[6,7],[7,8]]],
+[[[222.72,-16.04],[229.25,-9.38],[226.02,-25.28],[233.88,-14.79],[234.66,-28.14],[234.94,-29.78]],[[0,1],[1,3],[0,2],[3,4],[4,5]]],
+[[[247.35,-26.43],[240.08,-22.62],[241.36,-19.81],[239.71,-26.11],[245.30,-25.59],[248.97,-28.22],[252.54,-34.29],[252.97,-38.05],[254.66,-42.36],[258.04,-43.24],[264.33,-43.00],[266.90,-40.13],[265.62,-39.03],[263.40,-37.10],[239.22,-29.21]],[[2,1],[1,3],[3,14],[1,4],[4,0],[0,5],[5,6],[6,7],[7,8],[8,9],[9,10],[10,11],[11,12],[12,13]]],
+[[[263.73,12.56],[265.87,4.57],[254.42,9.38],[243.59,-3.69],[244.58,-4.69],[249.29,-10.57],[257.59,-15.72],[269.76,-9.77],[260.50,-24.99]],[[0,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,1],[1,0],[6,8]]],
+[[[276.04,-34.38],[275.25,-29.83],[276.99,-25.42],[271.45,-30.42],[283.82,-26.30],[281.41,-26.99],[286.74,-27.67],[285.65,-29.88],[274.41,-36.76]],[[3,1],[1,0],[0,3],[1,2],[2,5],[5,1],[5,4],[4,6],[6,7],[7,5],[7,0],[0,8]]],
+[[[304.51,-12.54],[305.25,-14.78],[316.49,-17.23],[325.02,-16.66],[326.76,-16.13],[321.67,-22.41],[312.96,-26.92],[311.52,-25.27],[320.56,-16.83]],[[0,1],[1,7],[7,6],[6,5],[5,4],[4,3],[3,8],[8,2],[2,1]]],
+[[[311.92,-9.50],[322.89,-5.57],[331.45,-0.32],[335.41,-1.39],[337.21,-0.02],[338.84,-0.12],[336.32,1.38],[334.21,-7.78],[343.15,-7.58],[342.40,-13.59],[343.66,-15.82],[348.58,-6.05]],[[0,1],[1,2],[2,3],[3,4],[4,5],[4,6],[2,7],[7,8],[8,9],[9,10],[8,11]]],
+[[[30.51,2.76],[22.87,15.35],[26.35,9.16],[15.74,7.89],[12.17,7.59],[359.83,6.86],[354.99,5.63],[351.99,6.38],[349.29,3.28],[346.97,1.26],[355.51,1.78],[17.92,30.09],[19.87,27.26],[18.44,24.58],[25.36,5.49]],[[8,7],[7,6],[6,10],[10,9],[9,8],[6,5],[5,4],[4,3],[3,14],[14,0],[0,2],[2,1],[1,13],[13,12],[12,11]]]];
+const NAMED=[["Aldebarã",1,0],["Pólux",2,1],["Régulo",4,0],["Espiga",5,0],["Antares",7,0]];
+const PLACES=[["Paços de Ferreira",41.276,-8.377,"Europe/Lisbon"],["Castelões de Cepeda (Paredes)",41.205,-8.331,"Europe/Lisbon"],["Porto",41.150,-8.611,"Europe/Lisbon"],["Lisboa",38.722,-9.139,"Europe/Lisbon"],["Tóquio",35.682,139.692,"Asia/Tokyo"],["Rio de Janeiro",-22.907,-43.173,"America/Sao_Paulo"],["Outro local (escreve a latitude e a longitude)",0,0,null]];
+const ZONES=[["Europe/Lisbon","Portugal continental"],["Atlantic/Madeira","Madeira"],["Atlantic/Azores","Açores"],["Europe/Madrid","Espanha"],["Europe/Paris","França"],["Europe/London","Reino Unido"],["Europe/Berlin","Alemanha"],["Europe/Zurich","Suíça"],["America/Sao_Paulo","Brasil (São Paulo, Rio)"],["America/New_York","EUA (leste)"],["America/Caracas","Venezuela"],["Africa/Luanda","Angola"],["Africa/Maputo","Moçambique"],["Atlantic/Cape_Verde","Cabo Verde"],["Asia/Tokyo","Japão"],["UTC","Hora universal"]];
+const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const PREC=0.013969713,E0=23.4393*D,AY0=23.853;
+const ayan=y=>AY0+PREC*(y-2000);
+const $=id=>document.getElementById(id);
+const norm=a=>((a%360)+360)%360;
+const S={y:1977,m:5,d:23,h:2,lat:41.205,lon:-8.331,tz:"Europe/Lisbon",place:1,view:"esp",play:false,signs:0,thru:false,night:false};
+
+/* passar as estrelas para coordenadas da eclíptica */
+const eq2ecl=(ra,de)=>{ra*=D;de*=D;const b=Math.asin(Math.sin(de)*Math.cos(E0)-Math.cos(de)*Math.sin(E0)*Math.sin(ra));const l=Math.atan2(Math.sin(ra)*Math.cos(E0)+Math.tan(de)*Math.sin(E0),Math.cos(ra));return [norm(l/D),b/D]};
+const FE=FIG.map(f=>f[0].map(s=>eq2ecl(s[0],s[1])));
+const CENT=FE.map(st=>{let x=0,y=0,z=0;st.forEach(([l,b])=>{x+=Math.cos(b*D)*Math.cos(l*D);y+=Math.cos(b*D)*Math.sin(l*D);z+=Math.sin(b*D)});const r=Math.hypot(x,y,z);return [norm(Math.atan2(y,x)/D),Math.asin(z/r)/D]});
+const BG=[];{let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<1400;i++)BG.push([rnd()*360,Math.asin(rnd()*2-1)/D,rnd()])}
+
+function jd(y,m,d,h){if(m<=2){y--;m+=12}const A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5+h/24}
+function sunLon(J){const n=J-2451545,L=280.460+0.9856474*n,g=(357.528+0.9856003*n)*D;return norm(L+1.915*Math.sin(g)+0.020*Math.sin(2*g))}
+function conOf(l0){l0=norm(l0);if(l0<CON[0][1])l0+=360;let k=0;for(let i=0;i<13;i++)if(l0>=CON[i][1])k=i;return k}
+function yLabel(y){return y<=0?(1-y)+" a.C.":String(y)}
+function pseudo(){const t=new Date(0);t.setUTCFullYear(S.y,S.m-1,S.d);t.setUTCHours(0,0,0,0);return t.getTime()+S.h*3600e3}
+function tzOff(tz,ms){const f=new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});const p={};f.formatToParts(new Date(ms)).forEach(x=>p[x.type]=x.value);const t=new Date(0);t.setUTCFullYear(+p.year,+p.month-1,+p.day);t.setUTCHours(+p.hour%24,+p.minute,+p.second,0);return (t.getTime()-Math.floor(ms/1000)*1000)/60000}
+const isDST=o=>o*60>Math.min(tzOff(S.tz,Date.UTC(2026,0,15)),tzOff(S.tz,Date.UTC(2026,6,15)));
+function offsetMin(){const loc=pseudo();if(S.tz&&S.y>=1912){const g=loc-tzOff(S.tz,loc)*60000;return tzOff(S.tz,g)}return S.lon*4}
+
+function compute(){
+  const off=offsetMin(),ut=pseudo()-off*60000,u=new Date(ut);
+  const J=jd(u.getUTCFullYear(),u.getUTCMonth()+1,u.getUTCDate(),u.getUTCHours()+u.getUTCMinutes()/60+u.getUTCSeconds()/3600);
+  const T=(J-2451545)/36525,eps=(23.4393-0.013*T)*D,P=PREC*(S.y-2000);
+  const ls=sunLon(J),lst=norm(280.46061837+360.98564736629*(J-2451545)+S.lon);
+  const th=lst*D,ph=S.lat*D;
+  const asc=norm(Math.atan2(Math.cos(th),-(Math.sin(th)*Math.cos(eps)+Math.tan(ph)*Math.sin(eps)))/D);
+  const altaz=(l,b)=>{l*=D;b*=D;const a=Math.atan2(Math.sin(l)*Math.cos(eps)-Math.tan(b)*Math.sin(eps),Math.cos(l)),de=Math.asin(Math.sin(b)*Math.cos(eps)+Math.cos(b)*Math.sin(eps)*Math.sin(l)),H=th-a;const alt=Math.asin(Math.sin(ph)*Math.sin(de)+Math.cos(ph)*Math.cos(de)*Math.cos(H)),az=Math.atan2(-Math.cos(de)*Math.sin(H),Math.sin(de)*Math.cos(ph)-Math.cos(de)*Math.cos(H)*Math.sin(ph));return [alt,az]};
+  return {off,u,J,P,ls,asc,lst,altaz,sunAA:altaz(ls,0)}
+}
+
+/* ---------- three.js ---------- */
+const stage=$("stage");
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));stage.prepend(R.domElement);
+function label(text,color,size,weight){const c=document.createElement("canvas"),x=c.getContext("2d"),fs=64,f=`${weight||600} ${fs}px Jost, sans-serif`;x.font=f;const w=Math.ceil(x.measureText(text).width)+28;c.width=w;c.height=Math.round(fs*1.35);x.font=f;x.textAlign="center";x.textBaseline="middle";x.lineWidth=12;x.strokeStyle="rgba(5,8,22,.9)";x.lineJoin="round";x.strokeText(text,w/2,c.height/2);x.fillStyle=color;x.fillText(text,w/2,c.height/2);const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(size*w/c.height,size,1);s.userData.base=size;s.userData.ar=w/c.height;return s}
+function glow(col,sz){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d"),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,col);g.addColorStop(.25,col+"aa");g.addColorStop(1,col+"00");x.fillStyle=g;x.fillRect(0,0,128,128);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));s.scale.set(sz,sz,1);return s}
+const dot=(()=>{const c=document.createElement("canvas");c.width=c.height=32;const x=c.getContext("2d"),g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,"#fff");g.addColorStop(.45,"rgba(255,255,255,.9)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)})();
+const conColor=i=>i===8?0xff6f59:(i%2?0x2f3f8c:0x4a5fc0);
+const ang=l=>[Math.cos(l*D),-Math.sin(l*D)];
+const eclV=(l,b,r)=>new THREE.Vector3(r*Math.cos(b*D)*Math.cos(l*D),r*Math.sin(b*D),-r*Math.cos(b*D)*Math.sin(l*D));
+const C_LINE=new THREE.Color(0x8fa6ff),C_SUN=new THREE.Color(0xffc94a),C_OPH=new THREE.Color(0xff6f59);
+const figCol=(i,cur)=>i===cur?C_SUN:i===8?C_OPH:C_LINE;
+function figGeoms(){const ls=new THREE.BufferGeometry(),ps=new THREE.BufferGeometry();let nl=0,np=0;FIG.forEach(f=>{nl+=f[1].length*2;np+=f[0].length});ls.setAttribute("position",new THREE.Float32BufferAttribute(new Float32Array(nl*3),3));ls.setAttribute("color",new THREE.Float32BufferAttribute(new Float32Array(nl*3),3));ps.setAttribute("position",new THREE.Float32BufferAttribute(new Float32Array(np*3),3));ps.setAttribute("color",new THREE.Float32BufferAttribute(new Float32Array(np*3),3));return [new THREE.LineSegments(ls,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.85})),new THREE.Points(ps,new THREE.PointsMaterial({size:7,sizeAttenuation:false,map:dot,vertexColors:true,transparent:true,depthWrite:false}))]}
+function fillFig(lines,pts,posOf,cur){const lp=lines.geometry.attributes.position,lc=lines.geometry.attributes.color,pp=pts.geometry.attributes.position,pc=pts.geometry.attributes.color;let a=0,b=0;FIG.forEach((f,i)=>{const col=figCol(i,cur),V=FE[i].map(s=>posOf(s[0],s[1]));f[1].forEach(([p,q])=>{[p,q].forEach(k=>{lp.setXYZ(a,V[k].x,V[k].y,V[k].z);lc.setXYZ(a,col.r,col.g,col.b);a++})});V.forEach(v=>{pp.setXYZ(b,v.x,v.y,v.z);pc.setXYZ(b,Math.min(1,col.r+.3),Math.min(1,col.g+.3),Math.min(1,col.b+.3));b++})});lp.needsUpdate=lc.needsUpdate=pp.needsUpdate=pc.needsUpdate=true}
+
+/* Vista do espaço */
+const sA=new THREE.Scene(),cA=new THREE.PerspectiveCamera(45,1,0.1,3000);cA.position.set(0,95,115);
+const ctl=new THREE.OrbitControls(cA,R.domElement);ctl.enableDamping=true;ctl.maxDistance=400;ctl.minDistance=12;
+{const g=new THREE.BufferGeometry(),p=[];BG.forEach(([l,b])=>{const v=eclV(l,b,600);p.push(v.x,v.y,v.z)});g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));sA.add(new THREE.Points(g,new THREE.PointsMaterial({color:0x7d87b8,size:1.5,sizeAttenuation:false})))}
+sA.add(new THREE.Mesh(new THREE.SphereGeometry(4,32,16),new THREE.MeshBasicMaterial({color:0xffc94a})));sA.add(glow("#ffc94a",22));
+sA.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([...Array(129)].map((_,i)=>new THREE.Vector3(22*Math.cos(i/128*6.283),0,22*Math.sin(i/128*6.283)))),new THREE.LineBasicMaterial({color:0x3a4a8a})));
+const earth=new THREE.Mesh(new THREE.SphereGeometry(1.8,24,12),new THREE.MeshBasicMaterial({color:0x4aa3ff}));sA.add(earth);
+const signG=new THREE.Group(),conG=new THREE.Group();sA.add(signG,conG);
+const conMeshes=[];
+function ring(r1,r2,a,b,col,op){const g=new THREE.RingGeometry(r1,r2,48,1,a*D,(b-a)*D);g.rotateX(-Math.PI/2);return new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide,transparent:true,opacity:op}))}
+for(let i=0;i<12;i++)signG.add(ring(38,45,i*30+.25,i*30+29.75,i%2?0x2a2f5e:0x3a3f78,.85));
+for(let i=0;i<13;i++){const a=CON[i][1],b=i<12?CON[i+1][1]:CON[0][1]+360;const m=ring(50,58,a+.25,(b<a?b+360:b)-.25,conColor(i),.55);conMeshes.push(m);conG.add(m)}
+for(let i=0;i<12;i++)conG.add(ring(46,49.2,AY0+i*30+.3,AY0+i*30+29.7,i%2?0x1f5a4e:0x2c7a69,.8));
+const [figLA,figPA]=figGeoms();conG.add(figLA,figPA);
+const vern=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(74,0,0)]),new THREE.LineDashedMaterial({color:0x7fd1a0,dashSize:2,gapSize:1.5}));vern.computeLineDistances();sA.add(vern);
+const sight=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xffc94a}));sA.add(sight);
+
+/* Vista da Terra */
+const sB=new THREE.Scene(),cB=new THREE.PerspectiveCamera(70,1,0.1,500);
+const look={yaw:90,pitch:15,fov:70};
+const ground=new THREE.Mesh(new THREE.SphereGeometry(97,48,24,0,6.283,Math.PI/2,Math.PI/2),new THREE.MeshBasicMaterial({color:0x0e2a1d,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));ground.renderOrder=10;sB.add(ground);
+sB.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([...Array(181)].map((_,i)=>new THREE.Vector3(97*Math.cos(i/180*6.283),0,97*Math.sin(i/180*6.283)))),new THREE.LineBasicMaterial({color:0x7fd1a0})));
+const v3=(alt,az,r)=>new THREE.Vector3(r*Math.cos(alt)*Math.sin(az),r*Math.sin(alt),-r*Math.cos(alt)*Math.cos(az));
+const bgB=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0xaab3dd,size:2,sizeAttenuation:false,map:dot,transparent:true,depthWrite:false}));bgB.geometry.setAttribute("position",new THREE.Float32BufferAttribute(new Float32Array(BG.length*3),3));sB.add(bgB);
+const eclB=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0xffc94a,dashSize:1.2,gapSize:1.6,transparent:true,opacity:.6}));eclB.geometry.setAttribute("position",new THREE.Float32BufferAttribute(new Float32Array(181*3),3));sB.add(eclB);
+const [figLB,figPB]=figGeoms();sB.add(figLB,figPB);
+function tickSet(col){const g=new THREE.Group();sB.add(g);const t=[];for(let i=0;i<12;i++){const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(new Float32Array(6),3));const l=new THREE.Line(ge,new THREE.LineBasicMaterial({color:col}));t.push(l);g.add(l)}return {g,t,lab:[]}}
+const TS=[tickSet(0xa9b2e6),tickSet(0x8fe3c8)];const tickG=TS[0].g;
+const sunB=new THREE.Group();sunB.add(new THREE.Mesh(new THREE.SphereGeometry(2.2,24,12),new THREE.MeshBasicMaterial({color:0xffc94a})));sunB.add(glow("#ffc94a",14));sB.add(sunB);
+const LB={con:[],sig:[],star:[],card:[],asc:null,sun:null},LA={con:[]};
+const bgDay=new THREE.Color(0x2c5a94),bgNight=new THREE.Color(0x060a1c),bgTw=new THREE.Color(0x1b2350);
+
+function buildLabels(){
+  CON.forEach((c,i)=>{const [l,b]=CENT[i];const s=label(c[0],i===8?"#ff8f7e":"#ffffff",4.6);s.position.copy(eclV(l,b+9,86));conG.add(s);LA.con.push(s);const t=label(c[0],i===8?"#ff8f7e":"#ffffff",4.4);LB.con.push(t);sB.add(t)});
+  SIG.forEach((n,i)=>{const [x,z]=ang(i*30+15);const s=label(n,"#a9b2e6",2.4,500);s.position.set(x*41.5,1,z*41.5);signG.add(s);const [x2,z2]=ang(AY0+i*30+15);const s2=label(n,"#8fe3c8",1.9,500);s2.position.set(x2*47.6,1,z2*47.6);conG.add(s2);TS.forEach((ts,k)=>{const t=label(n,k?"#8fe3c8":"#a9b2e6",3,500);ts.lab.push(t);LB.sig.push(t);ts.g.add(t)})});
+  const e=label("Terra","#9cd0ff",2.6);earth.add(e);e.position.set(0,3.2,0);
+  const v=label("Equinócio da primavera","#7fd1a0",2.6,500);v.position.set(84,2,0);sA.add(v);
+  const s1=label("signos tropicais","#a9b2e6",2.2,500);s1.position.set(0,0.6,-35);sA.add(s1);
+  NAMED.forEach(n=>{const t=label(n[0],"#e3e7fb",2.4,500);LB.star.push(t);sB.add(t)});
+  [["Norte",0],["Leste",90],["Sul",180],["Oeste",270]].forEach(([n,a])=>{const t=label(n,"#7fd1a0",4.2);t.position.copy(v3(2*D,a*D,90));sB.add(t);LB.card.push(t)});
+  LB.asc=label("ascendente (leste)","#ffc94a",2.8,500);sB.add(LB.asc);
+  LB.sun=label("Sol","#ffc94a",3.4);sB.add(LB.sun);
+}
+
+/* ---------- interface ---------- */
+PLACES.forEach((p,i)=>$("place").insertAdjacentHTML("beforeend",`<option value="${i}">${p[0]}</option>`));
+ZONES.forEach(z=>$("tz").insertAdjacentHTML("beforeend",`<option value="${z[0]}">${z[1]}</option>`));
+$("tz").onchange=()=>{S.tz=$("tz").value;update()};
+MES.forEach((m,i)=>$("mm").insertAdjacentHTML("beforeend",`<option value="${i+1}">${m}</option>`));
+const pad=n=>String(n).padStart(2,"0");
+function toInputs(){$("place").value=S.place;$("lat").value=S.lat;$("lon").value=S.lon;$("tz").value=S.tz;$("dd").value=S.d;$("mm").value=S.m;const hh=Math.floor(S.h),mi=Math.round((S.h-hh)*60);$("hh").value=pad(hh%24)+":"+pad(mi%60);$("yr").value=$("yr2").value=S.y;$("yNum").value=S.y}
+function fromInputs(){S.lat=+$("lat").value||0;S.lon=+$("lon").value||0;S.d=Math.min(31,Math.max(1,+$("dd").value||1));S.m=+$("mm").value;const [a,b]=($("hh").value||"12:00").split(":");S.h=+a+(+b)/60}
+$("place").onchange=()=>{const p=PLACES[S.place=+$("place").value];if(p[3]){S.lat=p[1];S.lon=p[2];S.tz=p[3]}toInputs();update()};
+["lat","lon"].forEach(id=>$(id).oninput=()=>{S.place=6;$("place").value=6;fromInputs();update()});
+["dd","mm","hh"].forEach(id=>$(id).oninput=()=>{fromInputs();update()});
+["yr","yr2"].forEach(id=>$(id).oninput=()=>{S.y=+$(id).value;toInputs();update()});
+$("yNum").onchange=()=>{S.y=Math.max(-3000,Math.min(4500,Math.round(+$("yNum").value||2000)));toInputs();update()};
+function setDate(y,m,d,h){S.y=y;S.m=m;S.d=d;S.h=h;toInputs();update()}
+$("pHoje").onclick=()=>{const n=Date.now(),t=new Date(n+tzOff(S.tz,n)*60000);setDate(t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate(),t.getUTCHours()+t.getUTCMinutes()/60)};
+$("p77").onclick=()=>{S.place=1;const p=PLACES[1];S.lat=p[1];S.lon=p[2];S.tz=p[3];setDate(1977,5,23,2)};
+$("pEq").onclick=()=>setDate(S.y,3,21,12);
+function setPlay(v){S.play=v;$("play").textContent=v?"❚❚ Parar":"▶ Animar";$("play2").textContent=v?"❚❚":"▶";$("play").classList.toggle("on",v);$("play2").classList.toggle("on",v)}
+$("play").onclick=$("play2").onclick=()=>setPlay(!S.play);
+
+function lookAtSun(){const c=compute();look.yaw=c.sunAA[1]/D;look.pitch=Math.max(-35,Math.min(70,c.sunAA[0]/D));look.fov=70}
+function renderOver(){
+  if(S.view!=="ter"){$("over").innerHTML="";return}
+  const b=(id,t,on)=>`<button class="btn${on?" on":""}" data-a="${id}">${t}</button>`;
+  $("over").innerHTML=b("sol","Olhar para o Sol")+b("leste","Leste")+b("sul","Sul")+b("oeste","Oeste")+b("signos",["Signos: não","Signos: tropicais","Signos: siderais"][S.signs],S.signs>0)+b("chao","Chão transparente",S.thru)+b("noite","Noite",S.night);
+  $("over").querySelectorAll("button").forEach(x=>x.onclick=()=>{const a=x.dataset.a;
+    if(a==="sol")lookAtSun();else if(a==="leste"){look.yaw=90;look.pitch=15}else if(a==="sul"){look.yaw=180;look.pitch=25}else if(a==="oeste"){look.yaw=270;look.pitch=15}
+    else if(a==="signos")S.signs=(S.signs+1)%3;else if(a==="chao")S.thru=!S.thru;else if(a==="noite")S.night=!S.night;
+    renderOver();update()});
+}
+function setView(v){S.view=v;[["tEsp","esp"],["tTer","ter"],["tTre","tre"],["tApr","apr"]].forEach(([id,k])=>$(id).setAttribute("aria-pressed",v===k));ctl.enabled=v==="esp";
+  $("wheel").hidden=v!=="tre";$("learn").hidden=v!=="apr";$("status").hidden=v==="apr";R.domElement.style.visibility=(v==="esp"||v==="ter")?"visible":"hidden";$("zin").hidden=$("zout").hidden=!(v==="esp"||v==="ter");
+  if(v==="ter"){const c=compute();S.thru=c.sunAA[0]<0;lookAtSun()}renderOver();update()}
+$("tEsp").onclick=()=>setView("esp");$("tTer").onclick=()=>setView("ter");$("tTre").onclick=()=>setView("tre");$("tApr").onclick=()=>setView("apr");
+let anim=null;
+function animYear(a,b){setPlay(false);const t0=performance.now();cancelAnimationFrame(anim);const f=t=>{const k=Math.min(1,(t-t0)/7000);S.y=Math.round(a+(b-a)*k);toInputs();update();if(k<1)anim=requestAnimationFrame(f)};anim=requestAnimationFrame(f)}
+$("learn").querySelectorAll("[data-demo]").forEach(b=>b.onclick=()=>{const d=+b.dataset.demo;
+  if(d===1){setView("esp");setPlay(true)}
+  else if(d===2){setView("esp");setPlay(false)}
+  else if(d===3){setView("esp");animYear(-700,2700)}
+  else if(d===4){setView("ter");look.yaw=90;look.pitch=12;look.fov=80;update()}
+  else if(d===5){S.signs=2;S.night=true;setView("ter")}
+  else if(d===6)setView("tre")});
+
+/* zoom e arrastar na vista da Terra */
+function zoom(k){if(S.view==="ter"){look.fov=Math.max(12,Math.min(110,look.fov*k))}else{const d=cA.position.length(),n=Math.max(ctl.minDistance,Math.min(ctl.maxDistance,d*k));cA.position.multiplyScalar(n/d)}}
+$("zin").onclick=()=>zoom(0.78);$("zout").onclick=()=>zoom(1.28);
+const ptr=new Map();let drag=null,pinch=null;
+const cv=R.domElement;
+cv.addEventListener("pointerdown",e=>{if(S.view!=="ter")return;cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===1)drag=[e.clientX,e.clientY,look.yaw,look.pitch];if(ptr.size===2){const [a,b]=[...ptr.values()];pinch=[Math.hypot(a[0]-b[0],a[1]-b[1]),look.fov];drag=null}});
+cv.addEventListener("pointermove",e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pinch&&ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);look.fov=Math.max(12,Math.min(110,pinch[1]*pinch[0]/Math.max(d,10)))}
+  else if(drag){const k=look.fov/stage.clientHeight;look.yaw=drag[2]-(e.clientX-drag[0])*k;look.pitch=Math.max(-70,Math.min(89,drag[3]+(e.clientY-drag[1])*k))}});
+const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(ptr.size===0)drag=null;else if(ptr.size===1){const [p]=[...ptr.values()];drag=[p[0],p[1],look.yaw,look.pitch]}};
+cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+cv.addEventListener("wheel",e=>{if(S.view!=="ter")return;e.preventDefault();zoom(e.deltaY>0?1.08:0.93)},{passive:false});
+
+/* ecrã inteiro: API do browser ou, no telemóvel, ocupar o ecrã todo */
+function isFull(){return document.fullscreenElement===stage||stage.classList.contains("full")}
+function fsIcon(){$("fs").textContent=isFull()?"✕":"⛶"}
+$("fs").onclick=async()=>{
+  if(isFull()){if(document.fullscreenElement){try{await document.exitFullscreen()}catch(e){}}stage.classList.remove("full");document.body.style.overflow="";fsIcon();return}
+  let ok=false;if(stage.requestFullscreen){try{await stage.requestFullscreen();ok=true}catch(e){}}
+  if(!ok){stage.classList.add("full");document.body.style.overflow="hidden"}fsIcon()};
+document.addEventListener("fullscreenchange",fsIcon);
+
+function sunTable(){
+  const y=S.y,runs=[],sruns=[];let prev=-1,sprev=-1;const cnt=Array(13).fill(0),P=PREC*(y-2000);
+  const t=new Date(0);t.setUTCFullYear(y,0,1);t.setUTCHours(12,0,0,0);
+  for(let k=0;k<366;k++){const u=new Date(t.getTime()+k*864e5);if(u.getUTCFullYear()!==t.getUTCFullYear())break;const l=sunLon(jd(u.getUTCFullYear(),u.getUTCMonth()+1,u.getUTCDate(),12)),c=conOf(l-P),s=Math.floor(l/30);cnt[c]++;if(c!==prev){runs.push([c,u]);prev=c}if(s!==sprev){sruns.push([s,u]);sprev=s}}
+  const entry=(rs,i)=>{let e=null;rs.forEach((r,j)=>{if(r[0]===i&&!(j===0&&rs[rs.length-1][0]===i))e=r[1]});return e||rs.find(r=>r[0]===i)?.[1]};
+  const exit=(rs,i)=>{const e=entry(rs,i),j=rs.findIndex(r=>r[1]===e),n=(j===rs.length-1&&rs[0][0]===i)?rs[1]:rs[(j+1)%rs.length];return new Date(n[1].getTime()-864e5)};
+  const fmt=u=>u?u.getUTCDate()+" "+MES[u.getUTCMonth()]:"–";
+  const c=compute(),cur=conOf(c.ls-c.P),mx=Math.max(...cnt);
+  $("tblTitle").textContent="Dias do Sol em cada constelação em "+yLabel(y);
+  $("tbl").innerHTML=CON.map((k,i)=>{const si=C2S[i];const sd=si<0?"não existe nos signos":"signo: "+fmt(entry(sruns,si))+" – "+fmt(exit(sruns,si));return `<div class="tr${i===8?" oph":""}${i===cur?" cur":""}"><div class="n">${k[0]}</div><div><div class="bar" style="width:${Math.max(14,cnt[i]/mx*100)}%">${cnt[i]} dias</div><div class="d">${fmt(entry(runs,i))} – ${fmt(exit(runs,i))}</div></div><div class="s">${sd}</div></div>`}).join("");
+}
+function drawWheel(c){
+  const el=$("wheel"),W=el.clientWidth,H=el.clientHeight;if(!W)return;
+  const top=Math.min(96,H*.2),sz=Math.min(W-24,H-top-12),cx=W/2,cy=top+sz/2,R1=sz/2,ro=R1,ri=R1*.76,so=R1*.72,si=R1*.52;
+  const A=l=>Math.PI+(l-c.asc)*D,pt=(l,r)=>[cx+r*Math.cos(A(l)),cy-r*Math.sin(A(l))];
+  const seg=(a,b,r1,r2,fill,op)=>{const L=(b-a)>180?1:0,[x1,y1]=pt(a,r1),[x2,y2]=pt(b,r1),[x3,y3]=pt(b,r2),[x4,y4]=pt(a,r2);return `<path d="M${x1} ${y1}A${r1} ${r1} 0 ${L} 0 ${x2} ${y2}L${x3} ${y3}A${r2} ${r2} 0 ${L} 1 ${x4} ${y4}Z" fill="${fill}" fill-opacity="${op}" stroke="#0a0f24" stroke-width="1.5"/>`};
+  const txt=(l,r,t,col,fs,w)=>{const [x,y]=pt(l,r);return `<text x="${x}" y="${y}" fill="${col}" font-size="${fs}" font-weight="${w||600}" text-anchor="middle" dominant-baseline="middle" font-family="Jost,sans-serif">${t}</text>`};
+  const cs=conOf(c.ls-c.P),sg=Math.floor(c.ls/30),fs=Math.max(11,Math.min(15,sz/32));let h="";
+  CON.forEach((k,i)=>{const a=k[1]+c.P,b0=i<12?CON[i+1][1]:CON[0][1]+360,b=(b0<k[1]?b0+360:b0)+c.P,arc=(b-a)*D*(ro+ri)/2,nm=arc>k[0].length*fs*.62?k[0]:k[0].slice(0,3)+".";
+    h+=seg(a,b,ro,ri,i===cs?"#ffc94a":i===8?"#ff6f59":i%2?"#2f3f8c":"#4a5fc0",i===cs?.95:.8)+txt((a+b)/2,(ro+ri)/2,nm,i===cs?"#1a1400":"#fff",fs)});
+  SIG.forEach((n,i)=>{const a=i*30,arc=30*D*(so+si)/2,nm=arc>n.length*fs*.5?n:n.slice(0,3)+".";h+=seg(a,a+30,so,si,i===sg?"#a9b2e6":i%2?"#2a2f5e":"#3a3f78",.9)+txt(a+15,(so+si)/2,nm,i===sg?"#0a0f24":"#d5daf5",fs*.92,500)});
+  const [sx,sy]=pt(c.ls,ro+2),[ax,ay]=pt(c.asc,ro+2);
+  h+=`<line x1="${cx}" y1="${cy}" x2="${ax}" y2="${ay}" stroke="#7fd1a0" stroke-width="2" stroke-dasharray="5 4"/><line x1="${cx}" y1="${cy}" x2="${sx}" y2="${sy}" stroke="#ffc94a" stroke-width="3"/><circle cx="${sx}" cy="${sy}" r="${fs*.55}" fill="#ffc94a"/>`;
+  
+  const ac=conOf(c.asc-c.P),cf=Math.max(12,Math.min(17,sz/24)),line=(dy,t,col,f,w)=>`<text x="${cx}" y="${cy+dy}" fill="${col}" font-size="${f}" font-weight="${w||600}" text-anchor="middle" font-family="Jost,sans-serif">${t}</text>`;
+  h+=`<circle cx="${cx}" cy="${cy}" r="${si-4}" fill="#0a0f24" fill-opacity=".85"/>`+line(-cf*1.9,"Sol",'#a3abd3',cf*.8,500)+line(-cf*.75,CON[cs][0]+" (13)","#ffc94a",cf)+line(cf*.45,SIG[sg]+" (12)","#a9b2e6",cf)+line(cf*1.75,"Asc.: "+CON[ac][0]+" · "+SIG[Math.floor(c.asc/30)],"#7fd1a0",cf*.72,500);
+  const [lx,ly]=pt(c.asc,si-6);h+=`<text x="${lx+4}" y="${ly-6}" fill="#7fd1a0" font-size="${fs}" font-weight="600" font-family="Jost,sans-serif" text-anchor="start">ASC</text>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Roda dos 13 signos">${h}</svg>`;
+}
+const hm=x=>{x=norm(x)/15;let H=Math.floor(x),M=Math.round((x-H)*60);if(M===60){H++;M=0}return pad(H%24)+"h"+pad(M)};
+const dm=x=>{x=norm(x);return Math.floor(x%30)+"° "+SIG[Math.floor(x/30)]};
+const DIRS=["norte","nordeste","leste","sudeste","sul","sudoeste","oeste","noroeste"];
+
+let lastTableYear=null,lastCur=-1;
+function update(){
+  const c=compute(),cs=conOf(c.ls-c.P),sg=Math.floor(c.ls/30),ac=conOf(c.asc-c.P);
+  $("yLab").textContent=$("yLab2").textContent=yLabel(S.y);
+  const ay=ayan(S.y),sid=l=>SIG[Math.floor(norm(l-ay)/30)],tro=l=>SIG[Math.floor(norm(l)/30)];
+  $("cSolT").textContent=tro(c.ls);$("cSolS").textContent=sid(c.ls);$("cSolC").textContent=CON[cs][0];
+  $("cAscT").textContent=tro(c.asc);$("cAscS").textContent=sid(c.asc);$("cAscC").textContent=CON[ac][0];
+  $("ayNote").textContent=`Em ${yLabel(S.y)}, a diferença entre a tropical e a sideral (ayanamsa de Lahiri) é de ${ay.toFixed(1)}°.`+(Math.abs(ay)<1?" Nesta época as duas quase coincidem.":"");
+  const alt=c.sunAA[0]/D;$("rAlt").textContent=(alt>=0?"+":"")+alt.toFixed(0)+"° em "+PLACES[S.place][0]+", "+(alt>=0?"de dia":"de noite");
+  const o=c.off/60,u=c.u;$("utNote").textContent=`Hora universal: ${pad(u.getUTCHours())}:${pad(u.getUTCMinutes())} · ${S.tz&&S.y>=1912?"hora legal UTC"+(o>=0?"+":"")+o.toFixed(o%1?1:0)+(isDST(o)?" (hora de verão)":""):"hora solar do local (antes de 1912)"}`;
+  const ve=conOf(-c.P),toAqr=Math.round(2000+(360-351.6)/PREC),fromAri=Math.round(2000-(CON[0][1])/PREC);
+  $("era").innerHTML=`Em ${yLabel(S.y)}, o equinócio da primavera aponta para <b>${CON[ve][0]}</b>. Entrou em Peixes por volta de ${yLabel(fromAri+1)} e entra em Aquário por volta de ${toAqr}. A constelação a nascer a leste é ${CON[ac][0]}.`;
+  conMeshes.forEach((m,i)=>m.material.opacity=i===cs?1:.5);
+  if(lastTableYear!==S.y){sunTable();lastTableYear=S.y}else document.querySelectorAll(".tr").forEach((r,i)=>r.classList.toggle("cur",i===cs));
+  const when=`${S.d} ${MES[S.m-1]} ${yLabel(S.y)}, ${$("hh").value}`;
+  /* espaço */
+  conG.rotation.y=c.P*D;
+  if(lastCur!==cs){fillFig(figLA,figPA,(l,b)=>eclV(l,b,86),cs);lastCur=cs}
+  const [ex,ez]=ang(c.ls+180);earth.position.set(ex*22,0,ez*22);
+  const [sx,sz]=ang(c.ls);const p=sight.geometry.attributes.position;p.setXYZ(0,ex*22,0,ez*22);p.setXYZ(1,sx*86,0,sz*86);p.needsUpdate=true;
+  /* terra */
+  const aa=(l,b,r)=>{const [al,az]=c.altaz(l,b);return v3(al,az,r)};
+  fillFig(figLB,figPB,(l,b)=>aa(l+c.P,b,94),cs);
+  CON.forEach((k,i)=>{const [l,b]=CENT[i];LB.con[i]&&LB.con[i].position.copy(aa(l+c.P,b+(i===7?-14:8),90))});
+  const bp=bgB.geometry.attributes.position;BG.forEach(([l,b],i)=>{const v=aa(l,b,96);bp.setXYZ(i,v.x,v.y,v.z)});bp.needsUpdate=true;
+  const ep=eclB.geometry.attributes.position;for(let j=0;j<=180;j++){const v=aa(j*2,0,95);ep.setXYZ(j,v.x,v.y,v.z)}ep.needsUpdate=true;eclB.computeLineDistances();
+  TS.forEach((ts,k)=>{ts.g.visible=S.signs===k+1;if(!ts.g.visible)return;const off=k?ayan(S.y):0;ts.t.forEach((t,i)=>{const pos=t.geometry.attributes.position,v1=aa(off+i*30,-3,95),v2=aa(off+i*30,3,95);pos.setXYZ(0,v1.x,v1.y,v1.z);pos.setXYZ(1,v2.x,v2.y,v2.z);pos.needsUpdate=true;ts.lab[i]&&ts.lab[i].position.copy(aa(off+i*30+15,-5,92))})});
+  NAMED.forEach((n,i)=>{const s=FE[n[1]][n[2]];LB.star[i]&&LB.star[i].position.copy(aa(s[0]+c.P,s[1]-3.5,91))});
+  sunB.position.copy(v3(c.sunAA[0],c.sunAA[1],93));LB.sun&&LB.sun.position.copy(v3(c.sunAA[0]+5*D,c.sunAA[1],90));
+  if(LB.asc){const [al,az]=c.altaz(c.asc,0);LB.asc.position.copy(v3(al+3*D,az,90))}
+  ground.material.opacity=S.thru?.35:.9;
+  sB.background=S.night?bgNight:alt>0?bgDay.clone().lerp(bgTw,Math.max(0,1-alt/10)):bgTw.clone().lerp(bgNight,Math.min(1,-alt/18));
+  const dir=DIRS[Math.round(norm(look.yaw)/45)%8];
+  if(S.view==="tre")drawWheel(c);
+  if(S.view==="apr"){const o=c.off/60,ay=ayan(S.y);$("calc").innerHTML=[
+    ["Dados",`${when}, ${PLACES[S.place][0]} (${S.lat.toFixed(2)}°, ${S.lon.toFixed(2)}°)`],
+    ["1. Fuso",S.y>=1912?`${(ZONES.find(z=>z[0]===S.tz)||[0,S.tz])[1]}: UTC${o>=0?"+":""}${o} nesse dia${isDST(o)?", hora de verão":""}`:"antes de 1912: hora solar do local"],
+    ["2. Hora universal",`${pad(u.getUTCHours())}:${pad(u.getUTCMinutes())} UT`],
+    ["3. Dia juliano",c.J.toFixed(4)],
+    ["4. Tempo sideral local",`${hm(c.lst)} (a parte do céu por cima do local)`],
+    ["5. Sol (tropical)",`<b>${dm(c.ls)}</b>`],
+    ["6. Ayanamsa",`${ay.toFixed(2)}° → Sol sideral: ${dm(c.ls-ay)}`],
+    ["7. Sol nas estrelas",`constelação de ${CON[cs][0]}`],
+    ["8. Ascendente",`tropical ${dm(c.asc)} · sideral ${dm(c.asc-ay)} · constelação ${CON[ac][0]}`]
+  ].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join("")}
+  $("status").innerHTML=S.view==="tre"?`<b>Roda do céu</b>, ${when}, ${PLACES[S.place][0]}. Fora: 13 signos (constelações reais). Dentro: 12 signos tropicais. Ascendente à esquerda.`:S.view==="esp"
+    ?`${when}. Da Terra, o Sol vê-se em frente a <b>${CON[cs][0]}</b>; o signo tropical é <span class="sg">${SIG[sg]}</span> e o sideral é <span style="color:#8fe3c8">${sid(c.ls)}</span>. Arrasta para rodar, aproxima com dois dedos ou com +.`
+    :`Em <b>${PLACES[S.place][0]}</b>, ${when}, a olhar para ${dir}. O Sol está em <b>${CON[cs][0]}</b>${S.signs===1?` (signo tropical <span class="sg">${SIG[sg]}</span>)`:S.signs===2?` (signo sideral <span style="color:#8fe3c8">${sid(c.ls)}</span>)`:""}, ${alt>=0?Math.round(alt)+"° acima":Math.round(-alt)+"° abaixo"} do horizonte.${alt<0&&!S.thru?" Liga “Chão transparente” para o veres.":""}`;
+}
+
+function size(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cA.aspect=cB.aspect=w/h;cA.updateProjectionMatrix();cB.updateProjectionMatrix()}
+const ro=new ResizeObserver(()=>{size();if(S.view==="tre")update()});ro.observe(stage);
+function step(){const t=pseudo()+(S.view==="esp"?12*3600e3:3*60e3),u=new Date(t);S.y=u.getUTCFullYear();S.m=u.getUTCMonth()+1;S.d=u.getUTCDate();S.h=u.getUTCHours()+u.getUTCMinutes()/60;toInputs();update()}
+let lastYaw=null;
+function loop(){requestAnimationFrame(loop);if(S.play&&!document.hidden)step();
+  if(S.view==="tre"||S.view==="apr")return;
+  if(S.view==="esp"){ctl.update();R.render(sA,cA)}
+  else{cB.fov=look.fov;cB.updateProjectionMatrix();cB.lookAt(v3(look.pitch*D,look.yaw*D,1));
+    const k=look.fov/70;[...LB.con,...LB.sig,...LB.star,...LB.card,LB.asc,LB.sun].forEach(s=>{if(s)s.scale.set(s.userData.base*k*s.userData.ar,s.userData.base*k,1)});
+    const ry=Math.round(norm(look.yaw)/45);if(ry!==lastYaw&&!S.play){lastYaw=ry;update()}
+    R.render(sB,cB)}}
+const start=()=>{buildLabels();toInputs();setView("esp");size();loop()};
+(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(start,start);
+}
+</script>
+</body>
+</html>
